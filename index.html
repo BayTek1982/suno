@@ -78,7 +78,7 @@ header{display:flex;align-items:center;gap:10px;padding:14px 0;flex-wrap:wrap}
 @keyframes up{from{opacity:0;transform:translateY(6px)}}
 @media(prefers-reduced-motion:reduce){.card{animation:none}.st{transition:none}}
 .cover{width:76px;height:76px;border-radius:10px;overflow:hidden;position:relative;border:0;padding:0;background:var(--panel)}
-.cover svg{display:block;width:100%;height:100%}
+.cover svg{display:block;width:100%;height:100%}.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .cover i{position:absolute;right:4px;bottom:4px;font-style:normal;font-size:11px;font-weight:800;background:rgba(0,0,0,.6);color:#fff;border-radius:6px;padding:1px 5px}
 .ttl{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .ttl h3{margin:0;font-size:16px;line-height:1.25;overflow-wrap:anywhere}
@@ -189,6 +189,7 @@ textarea.in{min-height:84px;resize:vertical}
   <label class="fl m" for="eLink">SUNO-LINK</label>
   <input class="in" id="eLink" type="url" inputmode="url" placeholder="https://suno.com/s/…">
   <p class="hint" id="eLinkHint"></p>
+  <button class="btn" id="eFetch" type="button" style="margin-top:6px">↻ Details von Suno laden</button>
   <label class="fl m" for="eTitle">TITEL</label>
   <input class="in" id="eTitle" type="text" placeholder="z. B. Rise Above the Storm">
   <div class="row">
@@ -242,7 +243,7 @@ textarea.in{min-height:84px;resize:vertical}
   <h2 class="m" id="hT">SO GEHT'S <button class="ib x" data-close>✕</button></h2>
   <ol class="steps">
     <li>In Suno beim Lied auf <b>⋮ → Teilen → Link kopieren</b> tippen.</li>
-    <li>Hier oben einfügen und <b>Speichern</b> – Titel und Version (V01, V02 …) werden erkannt.</li>
+    <li>Hier oben einfügen und <b>Speichern</b> – Titel, Version, Stil und Cover holt die App automatisch von Suno.</li>
     <li>Noch schneller: App auf den Startbildschirm legen. Dann in Suno <b>Teilen</b> → <b>Suno-Merkliste</b> wählen.</li>
     <li><b>▶ Anhören</b> öffnet das Lied in Suno und zählt mit, wie oft du es gehört hast.</li>
     <li>Mit Sternen bewerten und den Status setzen: ⏳ Prüfen, ♥ Gefällt, ⬇ Download, ✗ Verworfen.</li>
@@ -338,9 +339,9 @@ function render(){
   L.innerHTML=ui.view==='list'?a.map(card).join(''):groups(a);
 }
 function card(s){
-  const st=ST[s.status],id=esc(s.id),emb=songId(s.link);
+  const st=ST[s.status],id=esc(s.id),emb=s.sid||songId(s.link);
   return `<article class="card ${s.status==='no'?'dead':''}">
-    <button class="cover" data-open="${id}" aria-label="Anhören">${cover(s)}${s.plays?`<i class="m">${s.plays}×</i>`:''}</button>
+    <button class="cover" data-open="${id}" aria-label="Anhören">${cover(s)}${imgOk(s.img)?`<img src="${esc(s.img)}" alt="" loading="lazy" onerror="this.remove()">`:''}${s.plays?`<i class="m">${s.plays}×</i>`:''}</button>
     <div>
       <div class="ttl"><h3>${esc(s.title||'Ohne Titel')}</h3>${s.ver?`<span class="ver m">${esc(s.ver)}</span>`:''}${s.winner?'<span class="crown m">★ SIEGER</span>':''}</div>
       ${s.note?`<p class="note">${esc(s.note)}</p>`:''}
@@ -375,7 +376,7 @@ function addFrom(title,text,url){
   if(p.link){const ex=db.songs.find(s=>s.link===p.link);if(ex){toast('Dieses Lied ist schon gespeichert.');openEdit(ex.id);return}}
   const s={id:uid(),link:p.link,title:p.title,ver:p.ver,note:'',stars:0,status:'check',plays:0,last:0,added:Date.now(),winner:false};
   db.songs.unshift(s);save();render();
-  if(!s.title){openEdit(s.id,true)}else toast('Gespeichert: '+s.title+(s.ver?' '+s.ver:''));
+  if(s.link){toast('⏳ Lade Details von Suno …');enrich(s,true)}else openEdit(s.id,true);
 }
 function openSong(id){
   const s=byId(id);if(!s||!safeLink(s.link))return;
@@ -383,7 +384,7 @@ function openSong(id){
   const a=document.createElement('a');a.href=s.link;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
 }
 function openPlayer(id){
-  const s=byId(id),sid=songId(s&&s.link);if(!sid)return;
+  const s=byId(id),sid=s&&(s.sid||songId(s.link));if(!sid)return;
   s.plays++;s.last=Date.now();save();render();
   $('#pTitle').textContent=(s.title+' '+s.ver).trim().toUpperCase();
   $('#pBody').innerHTML=`<iframe src="https://suno.com/embed/${sid}" title="Suno-Player" allow="autoplay; encrypted-media" loading="lazy"></iframe>`;
@@ -391,6 +392,45 @@ function openPlayer(id){
 }
 function show(sel){$(sel).classList.add('on')}
 function hide(ov){ov.classList.remove('on');if(ov.id==='ovPlay')$('#pBody').innerHTML='';}
+
+/* ---------- Details automatisch von Suno holen ---------- */
+const UUID=/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+const imgOk=u=>/^https:\/\/cdn\d*\.suno\.(ai|com)\//i.test(u||'');
+function cleanDesc(d){d=String(d||'').replace(/\s+/g,' ').trim();return d.split(/(?<=[.!?])\s+/).filter(x=>x&&!/suno|listen|make your own|hör/i.test(x)).join(' ').slice(0,160)}
+async function viaMicrolink(link){
+  const r=await fetch('https://api.microlink.io/?url='+encodeURIComponent(link));const j=await r.json();
+  if(j.status!=='success'||!j.data||!j.data.title)throw 0;
+  return{title:j.data.title,img:j.data.image&&j.data.image.url,url:j.data.url||'',desc:j.data.description||''};
+}
+async function viaProxy(link){
+  const r=await fetch('https://api.allorigins.win/raw?url='+encodeURIComponent(link));const html=await r.text();
+  const d=new DOMParser().parseFromString(html,'text/html'),m=n=>(d.querySelector(`meta[property="${n}"],meta[name="${n}"]`)||{}).content||'';
+  const title=m('og:title')||(d.querySelector('title')||{}).textContent||'';if(!title)throw 0;
+  return{title,img:m('og:image'),url:m('og:url'),desc:m('og:description')};
+}
+async function fetchMeta(link){
+  for(const f of [viaMicrolink,viaProxy]){try{const r=await f(link);if(r)return r}catch(e){}}
+  return null;
+}
+function applyMeta(cur,m,force){
+  const sv=splitVer(cleanTitle(String(m.title).replace(/\s*[|\-–]\s*suno\s*$/i,'')));
+  if(force||!cur.title)cur.title=sv.t;if(force&&sv.v||!cur.ver)cur.ver=sv.v||cur.ver;
+  const id=String(m.url).match(UUID)||String(m.img).match(UUID);if(id)cur.sid=id[0].toLowerCase();
+  if(imgOk(m.img))cur.img=m.img;else if(cur.sid)cur.img='https://cdn2.suno.ai/image_'+cur.sid+'.jpeg';
+  if(!cur.note){const d=cleanDesc(m.desc);if(d)cur.note=d}
+}
+async function enrich(s,fresh){
+  s.metaTried=true;save();
+  const m=await fetchMeta(s.link);
+  const cur=byId(s.id);if(!cur)return false;
+  if(!m){if(fresh){toast('Details konnten nicht geladen werden – bitte Titel selbst eintragen.');openEdit(cur.id,true)}return false}
+  applyMeta(cur,m,false);save();render();
+  if(fresh)toast('✓ Gespeichert: '+cur.title+(cur.ver?' '+cur.ver:''));
+  return true;
+}
+async function enrichMissing(){
+  for(const s of db.songs.filter(x=>x.link&&(!x.title||!x.sid)&&!x.metaTried)){await enrich(s,false);await new Promise(r=>setTimeout(r,800))}
+}
 
 /* ---------- Bearbeiten ---------- */
 function openEdit(id,isNew){
@@ -404,9 +444,19 @@ function paintEdit(){
   $('#eStatus').innerHTML=Object.entries(ST).map(([k,v])=>`<button type="button" data-est="${k}" style="--c:${v.c}" aria-pressed="${draft.status===k}">${v.i}<br>${v.l}</button>`).join('');
   $('#ePlays').textContent=draft.plays;
   const l=$('#eLink').value.trim();
-  $('#eLinkHint').textContent=!l?'Ohne Link kannst du das Lied nicht öffnen.':!/^https:\/\//i.test(l)?'Der Link muss mit https:// beginnen.':songId(l)?'✓ Dieses Lied kann auch im Player abgespielt werden.':'✓ Öffnet sich in Suno. (Den Player gibt es nur für Links mit /song/…)';
+  $('#eLinkHint').textContent=!l?'Ohne Link kannst du das Lied nicht öffnen.':!/^https:\/\//i.test(l)?'Der Link muss mit https:// beginnen.':(songId(l)||(byId(editId)||{}).sid)?'✓ Dieses Lied kann auch im Player abgespielt werden.':'✓ Öffnet sich in Suno. (Den Player gibt es nur für Links mit /song/…)';
 }
 $('#eLink').addEventListener('input',paintEdit);
+$('#eFetch').onclick=async()=>{
+  const link=findUrl($('#eLink').value);if(!link){toast('Bitte zuerst einen Link eintragen.');return}
+  const b=$('#eFetch');b.disabled=true;b.textContent='⏳ Lade …';
+  const m=await fetchMeta(link);b.disabled=false;b.textContent='↻ Details von Suno laden';
+  if(!m){toast('Details konnten nicht geladen werden.');return}
+  const tmp={title:'',ver:'',note:$('#eNote').value.trim()};applyMeta(tmp,m,true);
+  $('#eTitle').value=tmp.title;if(tmp.ver)$('#eVer').value=tmp.ver;if(tmp.note)$('#eNote').value=tmp.note;
+  const s=byId(editId);if(s){s.sid=tmp.sid||s.sid;s.img=tmp.img||s.img;if(link!==s.link)s.link=link;save()}
+  paintEdit();toast('✓ Details geladen');
+};
 $('#eTitle').addEventListener('blur',()=>{if(!$('#eVer').value.trim()){const sv=splitVer($('#eTitle').value);if(sv.v){$('#eTitle').value=sv.t;$('#eVer').value=sv.v}}});
 $('#eStars').addEventListener('click',e=>{const b=e.target.closest('[data-star]');if(b){const n=+b.dataset.star;draft.stars=draft.stars===n?0:n;paintEdit()}});
 $('#eStatus').addEventListener('click',e=>{const b=e.target.closest('[data-est]');if(b){draft.status=b.dataset.est;paintEdit()}});
@@ -417,6 +467,7 @@ $('#eSave').onclick=()=>{
   const link=findUrl($('#eLink').value)||$('#eLink').value.trim();
   if(link&&!/^https:\/\//i.test(link)){toast('Der Link muss mit https:// beginnen.');return}
   let v=$('#eVer').value.trim();if(/^\d+$/.test(v))v='V'+v.padStart(2,'0');
+  if(link!==s.link){s.sid='';s.img='';s.metaTried=false;setTimeout(enrichMissing,300)}
   Object.assign(s,{link,title:$('#eTitle').value.trim(),ver:v.toUpperCase(),note:$('#eNote').value.trim(),stars:draft.stars,status:draft.status,plays:draft.plays});
   if(link)s.example=false;
   save();render();hide($('#ovEdit'));toast('Gespeichert');
@@ -438,7 +489,7 @@ const backupJson=()=>JSON.stringify({app:'bayazit-suno-merkliste',version:1,save
 function importJson(txt,mode){
   let d;try{d=JSON.parse(txt)}catch(e){$('#bInfo').textContent='✗ Das ist keine gültige Sicherung.';return}
   const arr=Array.isArray(d)?d:d.songs;if(!Array.isArray(arr)){$('#bInfo').textContent='✗ Keine Lieder in der Sicherung gefunden.';return}
-  const clean=arr.filter(s=>s&&typeof s==='object').map(s=>({id:String(s.id||uid()),link:safeLink(String(s.link||'')),title:String(s.title||''),ver:String(s.ver||''),note:String(s.note||''),stars:Math.min(5,Math.max(0,+s.stars||0)),status:ST[s.status]?s.status:'check',plays:Math.max(0,+s.plays||0),last:+s.last||0,added:+s.added||Date.now(),winner:!!s.winner,example:!!s.example}));
+  const clean=arr.filter(s=>s&&typeof s==='object').map(s=>({id:String(s.id||uid()),link:safeLink(String(s.link||'')),title:String(s.title||''),ver:String(s.ver||''),note:String(s.note||''),stars:Math.min(5,Math.max(0,+s.stars||0)),status:ST[s.status]?s.status:'check',plays:Math.max(0,+s.plays||0),last:+s.last||0,added:+s.added||Date.now(),winner:!!s.winner,example:!!s.example,sid:UUID.test(String(s.sid||''))?String(s.sid).toLowerCase():'',img:imgOk(s.img)?String(s.img):''}));
   if(mode==='replace')db.songs=clean;else{const have=new Set(db.songs.map(s=>s.link||s.id));clean.forEach(s=>{if(!have.has(s.link||s.id))db.songs.push(s)})}
   save();render();$('#bInfo').textContent='✓ '+clean.length+' Lieder eingelesen.';
 }
@@ -483,6 +534,7 @@ applyTheme(getTheme());
 if(!load())loadExamples();
 render();
 setInterval(render,60000);
+setTimeout(enrichMissing,1500);
 try{
   const p=new URLSearchParams(location.search);
   if(p.has('share')||p.has('url')||p.has('text')){addFrom(p.get('title')||'',p.get('text')||'',p.get('url')||'');history.replaceState(null,'',location.pathname)}
