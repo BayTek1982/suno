@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bayazit Suno-Merkliste</title>
+<meta name="theme-color" content="#05080d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruhig, wie ein Mischpult-Terminal – kurz, deutsch, mit „du“
+   IDEA: eine Merkliste/Kassettenregal für Suno-Versionen vor dem Download
+   PICTURE: die Liederliste selbst, jedes Lied mit eigenem Wellen-Cover
+   COLOUR and TYPE: Kompass Dark (Tokens), Bereichsfarbe Lila, Status-Farben mit Bedeutung; JetBrains Mono + Inter
+   LAYOUT: Kopfzeile, Schnell-Einfügen, Zähler-Kacheln als Filter, Liste oder Versionen-Gruppen */
+:root,[data-theme=dark]{--bg:#05080d;--surface:#0f1620;--panel:#0b1118;--line:#1b2532;--line2:#36465b;--ink:#dfe6ef;--soft:#b9c4d2;--muted:#7f8b9c;--green:#1fcf8f;--red:#f0605d;--gold:#f5c542;--blue:#4c9aff;--purple:#b388ff;--orange:#ff9f43;--ongold:#1a1300;color-scheme:dark}
+[data-theme=light]{--bg:#f3f5f9;--surface:#fff;--panel:#eef2f7;--line:#dde3ec;--line2:#b7c2d1;--ink:#131a26;--soft:#3d4757;--muted:#5d6879;--green:#087f5b;--red:#c62f2c;--gold:#946200;--blue:#1a66c9;--purple:#7445cc;--orange:#b45000;--ongold:#fff;color-scheme:light}
+[data-theme=mitternacht]{--bg:#060a1f;--surface:#0d1430;--panel:#0a1027;--line:#1c2650;--line2:#34418a;--ink:#dde4ff;--soft:#b5c0ea;--muted:#8590c0;--green:#1fcf8f;--red:#f0605d;--gold:#f5c542;--blue:#6aa8ff;--purple:#c0a0ff;--orange:#ff9f43;--ongold:#1a1300;color-scheme:dark}
+[data-theme=grau]{--bg:#1d2024;--surface:#272b30;--panel:#212428;--line:#363b42;--line2:#4f5660;--ink:#e6e8eb;--soft:#c3c7cd;--muted:#959ca5;--green:#2fd59a;--red:#f26e6b;--gold:#f5c542;--blue:#62a6ff;--purple:#bb96ff;--orange:#ffa95a;--ongold:#1a1300;color-scheme:dark}
+[data-theme=schwarz]{--bg:#000;--surface:#0b0b0b;--panel:#060606;--line:#1e1e1e;--line2:#383838;--ink:#ededed;--soft:#c4c4c4;--muted:#8c8c8c;--green:#1fcf8f;--red:#f0605d;--gold:#f5c542;--blue:#4c9aff;--purple:#b388ff;--orange:#ff9f43;--ongold:#1a1300;color-scheme:dark}
+[data-theme=sepia]{--bg:#f4ecd8;--surface:#fbf5e6;--panel:#efe4cb;--line:#ddcfae;--line2:#c2b18a;--ink:#3b2f1e;--soft:#5a4a33;--muted:#6f5f45;--green:#2f6f32;--red:#a8352c;--gold:#7d5200;--blue:#2b5a96;--purple:#65449c;--orange:#9a4800;--ongold:#fff;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.m{font-family:"JetBrains Mono",ui-monospace,monospace}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,14px) 90px}
+header{display:flex;align-items:center;gap:10px;padding:14px 0;flex-wrap:wrap}
+.back{color:var(--muted);text-decoration:none;font-size:13px;font-weight:700;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--panel)}
+.brand{font-weight:800;letter-spacing:.05em;font-size:16px;line-height:1.15}
+.brand small{display:block;color:var(--purple);font-weight:600;font-size:11px;letter-spacing:.1em}
+.hspace{flex:1}
+.ib{border:1px solid var(--line);background:var(--panel);border-radius:10px;min-height:42px;min-width:42px;padding:0 12px;font-weight:700;font-size:13px}
+.ib:hover{border-color:var(--line2)}
+.menu{position:relative}
+.pop{position:absolute;right:0;top:48px;z-index:30;background:var(--surface);border:1px solid var(--line2);border-radius:14px;padding:6px;min-width:190px;display:none;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.pop.on{display:block}
+.pop button{display:flex;width:100%;align-items:center;gap:10px;border:0;background:none;padding:10px 12px;border-radius:10px;text-align:left;font-size:14px}
+.pop button:hover{background:var(--panel)}
+.pop button[aria-pressed=true]{background:var(--gold);color:var(--ongold);font-weight:700}
+.sw{width:16px;height:16px;border-radius:50%;border:1px solid var(--line2);flex:none}
+/* Schnell-Einfügen */
+.add{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;position:relative;overflow:hidden}
+.add::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:var(--purple)}
+.add h1{margin:0 0 4px;font-size:clamp(20px,4vw,26px);letter-spacing:.03em}
+.add p{margin:0 0 12px;color:var(--soft);font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.in{flex:1 1 240px;background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:46px;padding:10px 12px;font-size:16px}
+.in:focus{border-color:var(--purple);outline:none}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:10px;min-height:46px;padding:0 16px;font-weight:700;font-size:14px;white-space:nowrap}
+.btn.gold{background:var(--gold);color:var(--ongold);border-color:var(--gold)}
+.btn.red{color:var(--red);border-color:var(--red)}
+.btn:disabled{opacity:.5}
+/* Zähler-Kacheln */
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:14px 0}
+.st{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:left;position:relative;overflow:hidden;transition:transform .15s}
+.st::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:var(--c)}
+.st b{display:block;font-size:24px;color:var(--c);line-height:1.1}
+.st span{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.06em}
+.st[aria-pressed=true]{border-color:var(--c);transform:translateY(-2px)}
+/* Werkzeugleiste */
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.tools .in{flex:1 1 200px;min-height:42px}
+.sel{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:42px;padding:0 10px;font-size:14px}
+.seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{border:0;background:none;border-radius:999px;padding:7px 12px;font-size:12px;font-weight:700;color:var(--muted);min-height:36px}
+.seg button[aria-pressed=true]{background:var(--purple);color:var(--bg)}
+.banner{background:var(--panel);border:1px dashed var(--gold);border-radius:14px;padding:10px 12px;margin-bottom:12px;font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.banner span{flex:1 1 220px;color:var(--soft)}
+/* Liederkarten */
+.list{display:grid;gap:10px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;animation:up .3s ease both}
+.card.dead{opacity:.6}
+@keyframes up{from{opacity:0;transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){.card{animation:none}.st{transition:none}}
+.cover{width:76px;height:76px;border-radius:10px;overflow:hidden;position:relative;border:0;padding:0;background:var(--panel)}
+.cover svg{display:block;width:100%;height:100%}
+.cover i{position:absolute;right:4px;bottom:4px;font-style:normal;font-size:11px;font-weight:800;background:rgba(0,0,0,.6);color:#fff;border-radius:6px;padding:1px 5px}
+.ttl{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.ttl h3{margin:0;font-size:16px;line-height:1.25;overflow-wrap:anywhere}
+.ver{font-size:12px;font-weight:800;color:var(--purple)}
+.crown{color:var(--gold);font-size:12px;font-weight:800}
+.note{margin:3px 0 0;color:var(--soft);font-size:13px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.meta{margin-top:6px;display:flex;gap:6px 12px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--muted)}
+.pill{font-size:11px;font-weight:800;letter-spacing:.04em;border:1px solid var(--c);color:var(--c);border-radius:6px;padding:2px 7px;background:var(--panel)}
+.stars{display:inline-flex}
+.stars button{border:0;background:none;padding:0 1px;font-size:19px;line-height:1;color:var(--line2);min-height:30px}
+.stars button.on{color:var(--gold)}
+.acts{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.acts .btn{min-height:40px;padding:0 12px;font-size:13px}
+.qs{display:inline-flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+.qs button{border:1px solid var(--line);background:var(--panel);border-radius:8px;min-height:40px;min-width:40px;font-size:15px}
+.qs button[aria-pressed=true]{border-color:var(--c);color:var(--c);background:var(--surface);box-shadow:inset 0 0 0 1px var(--c)}
+/* Gruppen */
+.grp{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;position:relative;overflow:hidden}
+.grp::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:var(--purple)}
+.grp h2{margin:0;font-size:17px;letter-spacing:.02em}
+.grp .sub{font-size:12px;color:var(--muted);margin:2px 0 10px}
+.vr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.vr .vn{font-weight:800;color:var(--purple);font-size:14px;min-width:44px}
+.vr .vt{font-size:13px;color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vr .va{display:flex;gap:6px;align-items:center}
+.win{border:1px solid var(--line);background:var(--panel);border-radius:8px;min-height:40px;padding:0 10px;font-size:12px;font-weight:800;color:var(--muted)}
+.win[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--ongold)}
+.empty{text-align:center;padding:40px 16px;color:var(--soft);background:var(--surface);border:1px dashed var(--line2);border-radius:18px}
+.empty b{display:block;font-size:18px;color:var(--ink);margin-bottom:6px}
+.foot{margin-top:22px;font-size:12px;color:var(--muted);text-align:center}
+/* Dialoge */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:none;align-items:flex-end;justify-content:center}
+.ov.on{display:flex}
+.dlg{background:var(--surface);border:1px solid var(--line2);border-radius:18px 18px 0 0;width:min(620px,100%);max-height:92vh;overflow:auto;padding:16px 16px 22px}
+@media(min-width:700px){.ov{align-items:center}.dlg{border-radius:18px}}
+.dlg h2{margin:0 0 12px;font-size:17px;letter-spacing:.04em;display:flex;align-items:center;gap:8px}
+.dlg h2 .x{margin-left:auto}
+.fl{display:block;font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.06em;margin:10px 0 4px}
+.fl+.in,.dlg .in{width:100%}
+textarea.in{min-height:84px;resize:vertical}
+.cnt{display:flex;align-items:center;gap:8px}
+.cnt b{min-width:40px;text-align:center;font-size:18px}
+.stbtns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.stbtns button{border:1px solid var(--line);background:var(--panel);border-radius:10px;min-height:44px;font-size:12px;font-weight:700;padding:4px}
+.stbtns button[aria-pressed=true]{border-color:var(--c);color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
+.hint{font-size:12px;color:var(--muted);margin:6px 0 0}
+.player iframe{width:100%;height:240px;border:0;border-radius:12px;background:var(--panel)}
+.dlgacts{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.dlgacts .sp{flex:1}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%) translateY(120px);background:var(--surface);border:1px solid var(--line2);border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center;z-index:60;transition:transform .25s;max-width:calc(100% - 24px);font-size:14px}
+.toast.on{transform:translateX(-50%) translateY(0)}
+.toast button{border:0;background:none;color:var(--gold);font-weight:800;min-height:36px}
+.steps{margin:0;padding-left:20px;color:var(--soft);font-size:14px}
+.steps li{margin:4px 0}
+@media(max-width:600px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.stats .st:nth-child(n+4){grid-column:span 1}.card{grid-template-columns:64px minmax(0,1fr)}.cover{width:64px;height:64px}.qs{margin-left:0}.brand{font-size:14px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back m" href="https://start.kompassapps.de">‹ Start</a>
+  <div class="brand m">SUNO-MERKLISTE<small>BAYAZIT · KOMPASS DARK</small></div>
+  <div class="hspace"></div>
+  <button class="ib m" id="bHelp" aria-label="So geht's">?</button>
+  <button class="ib m" id="bBackup">⇅ Sicherung</button>
+  <div class="menu">
+    <button class="ib m" id="bTheme" aria-haspopup="true">◐ Darstellung</button>
+    <div class="pop" id="themePop" role="menu"></div>
+  </div>
+</header>
+
+<section class="add">
+  <h1 class="m">LIED MERKEN</h1>
+  <p>In Suno bei einem Lied auf ⋮ → <b>Teilen</b> → <b>Link kopieren</b> tippen und hier einfügen. Oder direkt über das Teilen-Menü an diese App schicken.</p>
+  <form class="row" id="fAdd">
+    <input class="in" id="qIn" type="text" inputmode="url" autocomplete="off" placeholder="https://suno.com/s/… oder geteilter Text">
+    <button class="btn" type="button" id="bPaste">📋 Einfügen</button>
+    <button class="btn gold" type="submit">＋ Speichern</button>
+  </form>
+</section>
+
+<div class="stats m" id="stats"></div>
+
+<div id="banner"></div>
+
+<div class="tools">
+  <input class="in" id="search" type="search" placeholder="Suchen: Titel, Stil, Notiz …" aria-label="Suchen">
+  <select class="sel" id="sort" aria-label="Sortieren">
+    <option value="new">Neueste zuerst</option>
+    <option value="stars">Beste Bewertung</option>
+    <option value="plays">Am meisten gehört</option>
+    <option value="least">Am wenigsten gehört</option>
+    <option value="title">Titel A–Z</option>
+  </select>
+  <div class="seg m" role="group" aria-label="Ansicht">
+    <button data-v="list" aria-pressed="true">LISTE</button>
+    <button data-v="groups" aria-pressed="false">VERSIONEN</button>
+  </div>
+</div>
+
+<div class="list" id="list"></div>
+<p class="foot">Deine Liste wird nur auf diesem Gerät gespeichert. Mit „⇅ Sicherung“ bringst du sie auf ein anderes Gerät.</p>
+</div>
+
+<!-- Bearbeiten -->
+<div class="ov" id="ovEdit"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="eT">
+  <h2 class="m" id="eT">LIED BEARBEITEN <button class="ib x" data-close>✕</button></h2>
+  <label class="fl m" for="eLink">SUNO-LINK</label>
+  <input class="in" id="eLink" type="url" inputmode="url" placeholder="https://suno.com/s/…">
+  <p class="hint" id="eLinkHint"></p>
+  <label class="fl m" for="eTitle">TITEL</label>
+  <input class="in" id="eTitle" type="text" placeholder="z. B. Rise Above the Storm">
+  <div class="row">
+    <div style="flex:0 0 110px"><label class="fl m" for="eVer">VERSION</label><input class="in" id="eVer" type="text" placeholder="V01"></div>
+    <div style="flex:1 1 160px"><label class="fl m">BEWERTUNG</label><div class="stars" id="eStars"></div></div>
+  </div>
+  <label class="fl m">STATUS</label>
+  <div class="stbtns" id="eStatus"></div>
+  <label class="fl m" for="eNote">STIL / NOTIZ</label>
+  <textarea class="in" id="eNote" placeholder="z. B. Orchestral Hip-Hop, Drop bei 2:10 ist top"></textarea>
+  <label class="fl m">SO OFT GEHÖRT</label>
+  <div class="cnt"><button class="btn" id="eMinus" type="button">−</button><b class="m" id="ePlays">0</b><button class="btn" id="ePlus" type="button">＋</button></div>
+  <div class="dlgacts">
+    <button class="btn red" id="eDel" type="button">Löschen</button>
+    <span class="sp"></span>
+    <button class="btn" data-close type="button">Abbrechen</button>
+    <button class="btn gold" id="eSave" type="button">Speichern</button>
+  </div>
+</div></div>
+
+<!-- Player -->
+<div class="ov" id="ovPlay"><div class="dlg player" role="dialog" aria-modal="true" aria-labelledby="pT">
+  <h2 class="m" id="pT"><span id="pTitle">PLAYER</span> <button class="ib x" data-close>✕</button></h2>
+  <div id="pBody"></div>
+  <p class="hint">Bleibt das Feld leer, lässt Suno das Abspielen hier nicht zu. Dann einfach „In Suno öffnen“ tippen.</p>
+  <div class="dlgacts"><span class="sp"></span><a class="btn gold" id="pOpen" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">▶ In Suno öffnen</a></div>
+</div></div>
+
+<!-- Sicherung -->
+<div class="ov" id="ovBackup"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="bT">
+  <h2 class="m" id="bT">SICHERUNG <button class="ib x" data-close>✕</button></h2>
+  <p class="hint" style="font-size:14px;color:var(--soft)">So bekommst du die gleiche Liste auf Handy und PC: auf dem einen Gerät sichern, auf dem anderen einlesen.</p>
+  <div class="row" style="margin-top:12px">
+    <button class="btn gold" id="bDown" type="button">⬇ Als Datei sichern</button>
+    <button class="btn" id="bCopy" type="button">📋 Kopieren</button>
+    <label class="btn" style="display:inline-flex;align-items:center">⬆ Datei einlesen<input type="file" id="bFile" accept=".json,application/json" hidden></label>
+  </div>
+  <label class="fl m" for="bText">ODER SICHERUNG HIER EINFÜGEN</label>
+  <textarea class="in" id="bText" placeholder="Kopierte Sicherung einfügen …"></textarea>
+  <div class="row" style="margin-top:8px">
+    <button class="btn" id="bMerge" type="button">Dazunehmen</button>
+    <button class="btn" id="bReplace" type="button">Ersetzen</button>
+    <span style="flex:1"></span>
+    <button class="btn red" id="bWipe" type="button">Alles löschen</button>
+  </div>
+  <p class="hint" id="bInfo"></p>
+</div></div>
+
+<!-- Hilfe -->
+<div class="ov" id="ovHelp"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="hT">
+  <h2 class="m" id="hT">SO GEHT'S <button class="ib x" data-close>✕</button></h2>
+  <ol class="steps">
+    <li>In Suno beim Lied auf <b>⋮ → Teilen → Link kopieren</b> tippen.</li>
+    <li>Hier oben einfügen und <b>Speichern</b> – Titel und Version (V01, V02 …) werden erkannt.</li>
+    <li>Noch schneller: App auf den Startbildschirm legen. Dann in Suno <b>Teilen</b> → <b>Suno-Merkliste</b> wählen.</li>
+    <li><b>▶ Anhören</b> öffnet das Lied in Suno und zählt mit, wie oft du es gehört hast.</li>
+    <li>Mit Sternen bewerten und den Status setzen: ⏳ Prüfen, ♥ Gefällt, ⬇ Download, ✗ Verworfen.</li>
+    <li>In <b>VERSIONEN</b> siehst du V01, V02, V03 eines Liedes zusammen und kürst mit <b>★ Sieger</b> die beste.</li>
+  </ol>
+  <p class="hint">Anhören in Suno kostet keine Credits – nur das Erstellen neuer Lieder.</p>
+</div></div>
+
+<div class="toast" id="toast" role="status"><span id="tMsg"></span><button id="tUndo" hidden>Rückgängig</button></div>
+
+<script>
+{
+const KEY='suno-merkliste-v1', TKEY='kompass-theme';
+const ST={check:{l:'Prüfen',i:'⏳',c:'var(--gold)'},like:{l:'Gefällt',i:'♥',c:'var(--green)'},dl:{l:'Download',i:'⬇',c:'var(--blue)'},no:{l:'Verworfen',i:'✗',c:'var(--red)'}};
+const THEMES=[['auto','◐ Auto','linear-gradient(90deg,#05080d 50%,#f3f5f9 50%)'],['light','☀ Hell','#f3f5f9'],['dark','☾ Dunkel','#05080d'],['mitternacht','✦ Mitternacht','#0d1430'],['grau','◒ Grau','#272b30'],['schwarz','● Schwarz','#000'],['sepia','❧ Sepia','#f4ecd8']];
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let db={songs:[],examples:false}, ui={filter:'all',view:'list',q:'',sort:'new'}, editId=null, draft=null, undo=null;
+
+/* ---------- Speichern ---------- */
+function load(){try{const r=localStorage.getItem(KEY);if(r){db=JSON.parse(r);return true}}catch(e){}return false}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
+
+/* ---------- Darstellung ---------- */
+const mq=matchMedia('(prefers-color-scheme: light)');
+function getTheme(){try{return localStorage.getItem(TKEY)||'dark'}catch(e){return 'dark'}}
+function applyTheme(m){
+  document.documentElement.dataset.theme=m==='auto'?(mq.matches?'light':'dark'):m;
+  try{localStorage.setItem(TKEY,m)}catch(e){}
+  $('#themePop').innerHTML=THEMES.map(t=>`<button role="menuitemradio" data-t="${t[0]}" aria-pressed="${t[0]===m}"><span class="sw" style="background:${t[2]}"></span>${t[1]}</button>`).join('');
+  const bg=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  document.querySelector('meta[name=theme-color]').content=bg||'#05080d';
+}
+mq.addEventListener&&mq.addEventListener('change',()=>{if(getTheme()==='auto')applyTheme('auto')});
+
+/* ---------- Erkennen von Link, Titel, Version ---------- */
+function findUrl(t){const m=String(t||'').match(/https?:\/\/[^\s"'<>]+/i);return m?m[0].replace(/[).,;!]+$/,''):''}
+function songId(u){const m=String(u||'').match(/suno\.(?:com|ai)\/(?:song|embed)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i);return m?m[1]:''}
+function splitVer(title){
+  const m=String(title).match(/^(.*?)[\s\-–—_]*\b[Vv](?:ersion)?\s?0*(\d{1,3})\b\s*$/);
+  if(m&&m[1].trim())return{t:m[1].trim(),v:'V'+m[2].padStart(2,'0')};
+  return{t:String(title).trim(),v:''};
+}
+function cleanTitle(s){
+  return String(s||'').replace(/https?:\/\/\S+/g,'')
+    .replace(/^(check out|listen to|hör dir|hör mal|schau dir)\s*/i,'')
+    .replace(/\s*(on suno|auf suno( an)?|bei suno|via suno|\| suno|- suno)\s*[!.]*\s*$/i,'')
+    .replace(/\s+by\s+@?[\w.\-]+\s*$/i,'').replace(/^["„“']+|["“”']+$/g,'').replace(/\s+/g,' ').trim();
+}
+function parseShared(title,text,url){
+  const link=findUrl(url)||findUrl(text)||findUrl(title);
+  let t=cleanTitle(title)||cleanTitle(text);
+  if(/^suno$/i.test(t))t=cleanTitle(text);
+  const sv=splitVer(t);
+  return{link,title:sv.t,ver:sv.v};
+}
+const base=s=>s.title.toLowerCase().replace(/\s+/g,' ').trim()||'(ohne titel)';
+
+/* ---------- Cover ---------- */
+function hash(s){let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
+function cover(s){
+  const h=hash(s.title+s.ver),a=h%360,b=(a+50+(h>>8)%90)%360,bars=[];
+  for(let i=0;i<14;i++){const v=12+((h>>(i%24))&7)*7+((i*37+h)%13);bars.push(`<rect x="${5+i*6.6}" y="${50-v/2}" width="4" height="${v}" rx="2" fill="#fff" opacity=".85"/>`)}
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="g${h}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${a} 70% 45%)"/><stop offset="1" stop-color="hsl(${b} 75% 22%)"/></linearGradient></defs><rect width="100" height="100" fill="url(#g${h})"/><circle cx="82" cy="18" r="26" fill="#fff" opacity=".08"/>${bars.join('')}</svg>`;
+}
+
+/* ---------- Hilfsfunktionen ---------- */
+function ago(ts){if(!ts)return 'noch nie';const d=(Date.now()-ts)/1000;if(d<60)return 'gerade eben';if(d<3600)return 'vor '+Math.floor(d/60)+' Min.';if(d<86400)return 'vor '+Math.floor(d/3600)+' Std.';const t=Math.floor(d/86400);return t===1?'gestern':'vor '+t+' Tagen'}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const safeLink=u=>/^https:\/\//i.test(u||'')?u:'';
+function toast(msg,undoFn){
+  $('#tMsg').textContent=msg;const b=$('#tUndo');b.hidden=!undoFn;undo=undoFn||null;
+  const t=$('#toast');t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),undoFn?6000:2600);
+}
+function starsHtml(n,id){return [1,2,3,4,5].map(i=>`<button aria-label="${i} Sterne" data-star="${i}" ${id?`data-id="${id}"`:''} class="${i<=n?'on':''}">★</button>`).join('')}
+
+/* ---------- Anzeige ---------- */
+function filtered(){
+  const q=ui.q.toLowerCase();
+  let a=db.songs.filter(s=>(ui.filter==='all'||s.status===ui.filter)&&(!q||(s.title+' '+s.ver+' '+s.note).toLowerCase().includes(q)));
+  const by={new:(x,y)=>y.added-x.added,stars:(x,y)=>y.stars-x.stars||y.added-x.added,plays:(x,y)=>y.plays-x.plays,least:(x,y)=>x.plays-y.plays||y.added-x.added,title:(x,y)=>(x.title+x.ver).localeCompare(y.title+y.ver,'de')};
+  return a.sort(by[ui.sort]);
+}
+function render(){
+  const c=k=>db.songs.filter(s=>s.status===k).length;
+  const tiles=[['all','ALLE',db.songs.length,'var(--purple)'],['check','⏳ PRÜFEN',c('check'),ST.check.c],['like','♥ GEFÄLLT',c('like'),ST.like.c],['dl','⬇ DOWNLOAD',c('dl'),ST.dl.c],['no','✗ VERWORFEN',c('no'),ST.no.c]];
+  $('#stats').innerHTML=tiles.map(t=>`<button class="st" style="--c:${t[3]}" data-f="${t[0]}" aria-pressed="${ui.filter===t[0]}"><b>${t[2]}</b><span>${t[1]}</span></button>`).join('');
+  $('#banner').innerHTML=db.examples&&db.songs.some(s=>s.example)?`<div class="banner"><span>Das sind <b>Beispiele</b> aus deinem Suno-Screenshot – noch ohne Links. Tippe auf ✎, um einen Link einzutragen, oder entferne sie.</span><button class="btn" id="bExRm">Beispiele entfernen</button></div>`:'';
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===ui.view));
+  const a=filtered(),L=$('#list');
+  if(!db.songs.length){L.innerHTML=`<div class="empty"><b class="m">NOCH KEINE LIEDER</b>Füge oben deinen ersten Suno-Link ein.<div class="row" style="justify-content:center;margin-top:14px"><button class="btn" data-help>So geht's</button><button class="btn" id="bEx">Beispiele laden</button></div></div>`;return}
+  if(!a.length){L.innerHTML=`<div class="empty"><b class="m">NICHTS GEFUNDEN</b>Ändere die Suche oder tippe auf „ALLE“.</div>`;return}
+  L.innerHTML=ui.view==='list'?a.map(card).join(''):groups(a);
+}
+function card(s){
+  const st=ST[s.status],id=esc(s.id),emb=songId(s.link);
+  return `<article class="card ${s.status==='no'?'dead':''}">
+    <button class="cover" data-open="${id}" aria-label="Anhören">${cover(s)}${s.plays?`<i class="m">${s.plays}×</i>`:''}</button>
+    <div>
+      <div class="ttl"><h3>${esc(s.title||'Ohne Titel')}</h3>${s.ver?`<span class="ver m">${esc(s.ver)}</span>`:''}${s.winner?'<span class="crown m">★ SIEGER</span>':''}</div>
+      ${s.note?`<p class="note">${esc(s.note)}</p>`:''}
+      <div class="meta"><span class="pill m" style="--c:${st.c}">${st.i} ${st.l.toUpperCase()}</span><span class="stars">${starsHtml(s.stars,id)}</span><span class="m">${s.plays}× gehört · ${ago(s.last)}</span>${s.example?'<span class="m" style="color:var(--gold)">BEISPIEL</span>':''}</div>
+    </div>
+    <div class="acts">
+      <button class="btn gold" data-open="${id}" ${s.link?'':'disabled'}>▶ Anhören</button>
+      ${emb?`<button class="btn" data-play="${id}">♫ Player</button>`:''}
+      <button class="btn" data-edit="${id}" aria-label="Bearbeiten">✎</button>
+      <span class="qs">${Object.entries(ST).map(([k,v])=>`<button title="${v.l}" aria-label="${v.l}" style="--c:${v.c}" data-st="${k}" data-id="${id}" aria-pressed="${s.status===k}">${v.i}</button>`).join('')}</span>
+    </div>
+  </article>`;
+}
+function groups(a){
+  const g=new Map();a.forEach(s=>{const k=base(s);if(!g.has(k))g.set(k,[]);g.get(k).push(s)});
+  return [...g.values()].sort((x,y)=>Math.max(...y.map(s=>s.added))-Math.max(...x.map(s=>s.added))).map(list=>{
+    list.sort((x,y)=>(x.ver||'').localeCompare(y.ver||'','de',{numeric:true})||x.added-y.added);
+    const best=Math.max(...list.map(s=>s.stars)),plays=list.reduce((n,s)=>n+s.plays,0),win=list.find(s=>s.winner);
+    return `<section class="grp"><h2 class="m">${esc(list[0].title||'Ohne Titel')}</h2>
+      <p class="sub m">${list.length} ${list.length===1?'VERSION':'VERSIONEN'} · ${plays}× GEHÖRT · BESTE ${best}★${win?' · SIEGER '+esc(win.ver||'✓'):''}</p>
+      ${list.map(s=>{const id=esc(s.id),st=ST[s.status];return `<div class="vr"><span class="vn m">${esc(s.ver||'—')}</span>
+        <div><div class="stars">${starsHtml(s.stars,id)}</div><div class="vt"><span style="color:${st.c}">${st.i}</span> ${s.plays}× · ${esc(s.note||st.l)}</div></div>
+        <div class="va"><button class="btn gold" style="min-height:40px;padding:0 12px" data-open="${id}" ${s.link?'':'disabled'} aria-label="Anhören">▶</button><button class="win m" data-win="${id}" aria-pressed="${!!s.winner}">★ SIEGER</button><button class="btn" style="min-height:40px;padding:0 10px" data-edit="${id}" aria-label="Bearbeiten">✎</button></div></div>`}).join('')}
+    </section>`}).join('');
+}
+
+/* ---------- Aktionen ---------- */
+const byId=id=>db.songs.find(s=>s.id===id);
+function addFrom(title,text,url){
+  const p=parseShared(title,text,url);
+  if(!p.link&&!p.title){toast('Kein Link gefunden – bitte Suno-Link einfügen.');return}
+  if(p.link){const ex=db.songs.find(s=>s.link===p.link);if(ex){toast('Dieses Lied ist schon gespeichert.');openEdit(ex.id);return}}
+  const s={id:uid(),link:p.link,title:p.title,ver:p.ver,note:'',stars:0,status:'check',plays:0,last:0,added:Date.now(),winner:false};
+  db.songs.unshift(s);save();render();
+  if(!s.title){openEdit(s.id,true)}else toast('Gespeichert: '+s.title+(s.ver?' '+s.ver:''));
+}
+function openSong(id){
+  const s=byId(id);if(!s||!safeLink(s.link))return;
+  s.plays++;s.last=Date.now();save();render();
+  const a=document.createElement('a');a.href=s.link;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
+}
+function openPlayer(id){
+  const s=byId(id),sid=songId(s&&s.link);if(!sid)return;
+  s.plays++;s.last=Date.now();save();render();
+  $('#pTitle').textContent=(s.title+' '+s.ver).trim().toUpperCase();
+  $('#pBody').innerHTML=`<iframe src="https://suno.com/embed/${sid}" title="Suno-Player" allow="autoplay; encrypted-media" loading="lazy"></iframe>`;
+  $('#pOpen').href=s.link;show('#ovPlay');
+}
+function show(sel){$(sel).classList.add('on')}
+function hide(ov){ov.classList.remove('on');if(ov.id==='ovPlay')$('#pBody').innerHTML='';}
+
+/* ---------- Bearbeiten ---------- */
+function openEdit(id,isNew){
+  const s=byId(id);if(!s)return;editId=id;draft={...s};
+  $('#eT').firstChild.textContent=isNew?'NEUES LIED ':'LIED BEARBEITEN ';
+  $('#eLink').value=s.link;$('#eTitle').value=s.title;$('#eVer').value=s.ver;$('#eNote').value=s.note;
+  paintEdit();show('#ovEdit');setTimeout(()=>(s.title?$('#eNote'):$('#eTitle')).focus(),50);
+}
+function paintEdit(){
+  $('#eStars').innerHTML=starsHtml(draft.stars);
+  $('#eStatus').innerHTML=Object.entries(ST).map(([k,v])=>`<button type="button" data-est="${k}" style="--c:${v.c}" aria-pressed="${draft.status===k}">${v.i}<br>${v.l}</button>`).join('');
+  $('#ePlays').textContent=draft.plays;
+  const l=$('#eLink').value.trim();
+  $('#eLinkHint').textContent=!l?'Ohne Link kannst du das Lied nicht öffnen.':!/^https:\/\//i.test(l)?'Der Link muss mit https:// beginnen.':songId(l)?'✓ Dieses Lied kann auch im Player abgespielt werden.':'✓ Öffnet sich in Suno. (Den Player gibt es nur für Links mit /song/…)';
+}
+$('#eLink').addEventListener('input',paintEdit);
+$('#eTitle').addEventListener('blur',()=>{if(!$('#eVer').value.trim()){const sv=splitVer($('#eTitle').value);if(sv.v){$('#eTitle').value=sv.t;$('#eVer').value=sv.v}}});
+$('#eStars').addEventListener('click',e=>{const b=e.target.closest('[data-star]');if(b){const n=+b.dataset.star;draft.stars=draft.stars===n?0:n;paintEdit()}});
+$('#eStatus').addEventListener('click',e=>{const b=e.target.closest('[data-est]');if(b){draft.status=b.dataset.est;paintEdit()}});
+$('#eMinus').onclick=()=>{draft.plays=Math.max(0,draft.plays-1);paintEdit()};
+$('#ePlus').onclick=()=>{draft.plays++;paintEdit()};
+$('#eSave').onclick=()=>{
+  const s=byId(editId);if(!s)return;
+  const link=findUrl($('#eLink').value)||$('#eLink').value.trim();
+  if(link&&!/^https:\/\//i.test(link)){toast('Der Link muss mit https:// beginnen.');return}
+  let v=$('#eVer').value.trim();if(/^\d+$/.test(v))v='V'+v.padStart(2,'0');
+  Object.assign(s,{link,title:$('#eTitle').value.trim(),ver:v.toUpperCase(),note:$('#eNote').value.trim(),stars:draft.stars,status:draft.status,plays:draft.plays});
+  if(link)s.example=false;
+  save();render();hide($('#ovEdit'));toast('Gespeichert');
+};
+let delArm=0;
+$('#eDel').onclick=()=>{
+  if(Date.now()-delArm>3000){delArm=Date.now();$('#eDel').textContent='Wirklich löschen?';setTimeout(()=>$('#eDel').textContent='Löschen',3000);return}
+  const i=db.songs.findIndex(s=>s.id===editId);if(i<0)return;
+  const [gone]=db.songs.splice(i,1);save();render();hide($('#ovEdit'));$('#eDel').textContent='Löschen';
+  toast('Gelöscht: '+(gone.title||'Lied'),()=>{db.songs.splice(i,0,gone);save();render()});
+};
+
+/* ---------- Beispiele (aus dem Screenshot) ---------- */
+const EX=[['Rise Above the Storm','V03','Gerade gehört'],['Mountain King','V01','Orchestral Hip-Hop, wird schneller bis 150 BPM, Geige vorne'],['Caprice 24 – Violin Fire','V03','Epischer Orchestral-Hip-Hop-Trap'],['Caprice 24 – Violin Fire','V02','Hip-Hop-Trap, 145 BPM Half-Time'],['Caprice 24 – Violin Fire','V01','Orchestral Hip-Hop, 145 BPM, harte Trap-Drums'],['Four Seasons – Violin Storm','V03','Sommer-Presto, virtuose Geige']];
+function loadExamples(){const t=Date.now();db.songs.push(...EX.map((e,i)=>({id:uid(),link:'',title:e[0],ver:e[1],note:e[2],stars:0,status:'check',plays:0,last:0,added:t-i*60000,winner:false,example:true})));db.examples=true;save();render()}
+
+/* ---------- Sicherung ---------- */
+const backupJson=()=>JSON.stringify({app:'bayazit-suno-merkliste',version:1,saved:new Date().toISOString(),songs:db.songs},null,1);
+function importJson(txt,mode){
+  let d;try{d=JSON.parse(txt)}catch(e){$('#bInfo').textContent='✗ Das ist keine gültige Sicherung.';return}
+  const arr=Array.isArray(d)?d:d.songs;if(!Array.isArray(arr)){$('#bInfo').textContent='✗ Keine Lieder in der Sicherung gefunden.';return}
+  const clean=arr.filter(s=>s&&typeof s==='object').map(s=>({id:String(s.id||uid()),link:safeLink(String(s.link||'')),title:String(s.title||''),ver:String(s.ver||''),note:String(s.note||''),stars:Math.min(5,Math.max(0,+s.stars||0)),status:ST[s.status]?s.status:'check',plays:Math.max(0,+s.plays||0),last:+s.last||0,added:+s.added||Date.now(),winner:!!s.winner,example:!!s.example}));
+  if(mode==='replace')db.songs=clean;else{const have=new Set(db.songs.map(s=>s.link||s.id));clean.forEach(s=>{if(!have.has(s.link||s.id))db.songs.push(s)})}
+  save();render();$('#bInfo').textContent='✓ '+clean.length+' Lieder eingelesen.';
+}
+$('#bDown').onclick=()=>{try{const u=URL.createObjectURL(new Blob([backupJson()],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='suno-merkliste-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);$('#bInfo').textContent='✓ Datei wird gespeichert. Klappt das hier nicht, nimm „Kopieren“.'}catch(e){$('#bInfo').textContent='Herunterladen geht hier nicht – nimm „Kopieren“.'}};
+$('#bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(backupJson());$('#bInfo').textContent='✓ Sicherung kopiert. Auf dem anderen Gerät unten einfügen.'}catch(e){$('#bText').value=backupJson();$('#bText').select();$('#bInfo').textContent='Text unten markiert – bitte selbst kopieren.'}};
+$('#bFile').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>importJson(t,'merge'));e.target.value=''};
+$('#bMerge').onclick=()=>importJson($('#bText').value,'merge');
+$('#bReplace').onclick=()=>importJson($('#bText').value,'replace');
+let wipeArm=0;
+$('#bWipe').onclick=()=>{if(Date.now()-wipeArm>3000){wipeArm=Date.now();$('#bWipe').textContent='Sicher? Nochmal tippen';setTimeout(()=>$('#bWipe').textContent='Alles löschen',3000);return}const old=db.songs;db.songs=[];save();render();hide($('#ovBackup'));$('#bWipe').textContent='Alles löschen';toast('Alles gelöscht',()=>{db.songs=old;save();render()})};
+
+/* ---------- Ereignisse ---------- */
+$('#fAdd').addEventListener('submit',e=>{e.preventDefault();const v=$('#qIn').value.trim();if(!v)return;addFrom('',v,'');$('#qIn').value=''});
+$('#bPaste').onclick=async()=>{try{const t=await navigator.clipboard.readText();if(t){$('#qIn').value=t;addFrom('',t,'');$('#qIn').value=''}}catch(e){$('#qIn').focus();toast('Lange in das Feld tippen → Einfügen.')}};
+$('#search').addEventListener('input',e=>{ui.q=e.target.value;render()});
+$('#sort').addEventListener('change',e=>{ui.sort=e.target.value;render()});
+$('#bTheme').onclick=e=>{e.stopPropagation();$('#themePop').classList.toggle('on')};
+$('#themePop').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){applyTheme(b.dataset.t);$('#themePop').classList.remove('on')}});
+document.addEventListener('click',e=>{if(!e.target.closest('.menu'))$('#themePop').classList.remove('on')});
+$('#bBackup').onclick=()=>{$('#bInfo').textContent='';show('#ovBackup')};
+$('#bHelp').onclick=()=>show('#ovHelp');
+$('#tUndo').onclick=()=>{if(undo){undo();undo=null;$('#toast').classList.remove('on')}};
+document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-close]'))hide(o)}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.ov.on').forEach(hide)});
+document.body.addEventListener('click',e=>{
+  const t=e.target.closest('button,[data-open]');if(!t)return;const d=t.dataset;
+  if(d.f){ui.filter=d.f;render()}
+  else if(d.v){ui.view=d.v;render()}
+  else if(d.open){openSong(d.open)}
+  else if(d.play){openPlayer(d.play)}
+  else if(d.edit){openEdit(d.edit)}
+  else if(d.st&&d.id){const s=byId(d.id);if(s){s.status=d.st;save();render();toast(ST[d.st].i+' '+ST[d.st].l)}}
+  else if(d.star&&d.id){const s=byId(d.id);if(s){const n=+d.star;s.stars=s.stars===n?0:n;save();render()}}
+  else if(d.win){const s=byId(d.win);if(s){const on=!s.winner;db.songs.forEach(x=>{if(base(x)===base(s))x.winner=false});s.winner=on;if(on&&s.status==='check')s.status='like';save();render();if(on)toast('★ '+(s.ver||'Version')+' ist der Sieger')}}
+  else if(t.id==='bEx')loadExamples();
+  else if(t.id==='bExRm'){db.songs=db.songs.filter(s=>!s.example);db.examples=false;save();render()}
+  else if(d.help!==undefined)show('#ovHelp');
+});
+
+/* ---------- Start ---------- */
+applyTheme(getTheme());
+if(!load())loadExamples();
+render();
+setInterval(render,60000);
+try{
+  const p=new URLSearchParams(location.search);
+  if(p.has('share')||p.has('url')||p.has('text')){addFrom(p.get('title')||'',p.get('text')||'',p.get('url')||'');history.replaceState(null,'',location.pathname)}
+}catch(e){}
+if('serviceWorker' in navigator&&/kompassapps\.de$|github\.io$|localhost/.test(location.hostname)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>

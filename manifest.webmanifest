@@ -1,0 +1,20 @@
+{
+  "name": "Bayazit Suno-Merkliste",
+  "short_name": "Suno-Merkliste",
+  "description": "Lieblingslieder aus Suno merken, bewerten und vergleichen – vor dem Herunterladen.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#05080d",
+  "theme_color": "#05080d",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ],
+  "share_target": {
+    "action": "./?share=1",
+    "method": "GET",
+    "params": {"title": "title", "text": "text", "url": "url"}
+  }
+}
