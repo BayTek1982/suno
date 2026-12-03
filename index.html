@@ -225,7 +225,7 @@ textarea.in{min-height:84px;resize:vertical}
   <div class="row" style="margin-top:12px">
     <button class="btn gold" id="bDown" type="button">⬇ Als Datei sichern</button>
     <button class="btn" id="bCopy" type="button">📋 Kopieren</button>
-    <label class="btn" style="display:inline-flex;align-items:center">⬆ Datei einlesen<input type="file" id="bFile" accept=".json,application/json" hidden></label>
+    <label class="btn" style="display:inline-flex;align-items:center">⬆ Datei einlesen<input type="file" id="bFile" accept="*/*" hidden></label>
   </div>
   <label class="fl m" for="bText">ODER SICHERUNG HIER EINFÜGEN</label>
   <textarea class="in" id="bText" placeholder="Kopierte Sicherung einfügen …"></textarea>
@@ -537,6 +537,8 @@ setInterval(render,60000);
 setTimeout(enrichMissing,1500);
 try{
   const p=new URLSearchParams(location.search);
+  const imp=p.get('import');
+  if(imp&&/^[\w-]+\.json$/.test(imp)){fetch(imp,{cache:'no-store'}).then(r=>r.text()).then(t=>{importJson(t,'merge');toast($('#bInfo').textContent||'Eingelesen')}).catch(()=>toast('Import fehlgeschlagen'));history.replaceState(null,'',location.pathname)}
   if(p.has('share')||p.has('url')||p.has('text')){addFrom(p.get('title')||'',p.get('text')||'',p.get('url')||'');history.replaceState(null,'',location.pathname)}
 }catch(e){}
 if('serviceWorker' in navigator&&/kompassapps\.de$|github\.io$|localhost/.test(location.hostname)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
